@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Frozen Prism | Kim Yubi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;700;900&family=JetBrains+Mono:wght@300;400&display=swap');
+
+        /* Global Settings */
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            overflow-x: hidden;
+        }
+
+        /* Lenis Recommended CSS */
+        html.lenis,
+        html.lenis body {
+            height: auto;
+        }
+
+        .lenis.lenis-smooth {
+            scroll-behavior: auto !important;
+        }
+
+        .lenis.lenis-smooth [data-lenis-prevent] {
+            overscroll-behavior: contain;
+        }
+
+        .lenis.lenis-stopped {
+            overflow: hidden;
+        }
+
+        body {
+            background-color: #F5F7FA;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Scrollbar Hide */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+
+        /* Section Styling */
+        section {
+            width: 100%;
+            min-height: 100vh;
+            margin: 0 auto;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 2rem 0;
+        }
+
+        @media (min-width: 768px) {
+            section {
+                height: 100vh;
+                padding: 0;
+            }
+        }
+
+        /* Typewriter Cursor */
+        .typewriter::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* Infinite Scroll Animation - JS Controlled */
+        .scroll-track {
+            display: flex;
+            gap: 2rem;
+            width: max-content;
+            will-change: transform;
+        }
+
+        /* File Stack Modal Styles */
+        .paper-texture {
+            background-color: #fdfbf7;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+        }
+
+        .folder-tab {
+            clip-path: polygon(10% 0, 90% 0, 100% 100%, 0% 100%);
+            transition: transform 0.2s;
+        }
+
+        .folder-tab:hover {
+            transform: translateY(-5px);
+        }
+
+        .folder-tab.active {
+            z-index: 10;
+            border-bottom: 1px solid transparent;
+        }
+
+        /* WebGL Container */
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-out;
+        }
+
+        /* --- NEW STYLES: Glossy Puffy 3D --- */
+
+        .glossy-3d-frame {
+            /* Base Gradient: Ice Blue to slightly deeper blue */
+            background: linear-gradient(145deg, #E0F7FA, #B3E5FC);
+            border-radius: 50px;
+            /* Bubbly corners */
+
+            /* Complex Shadows for "Puffy" Look */
+            box-shadow:
+                /* High Gloss Highlight (Top Left) */
+                inset 10px 10px 20px rgba(255, 255, 255, 0.9),
+                /* Inner Depth (Bottom Right) */
+                inset -10px -10px 20px rgba(0, 100, 255, 0.1),
+                /* Deep Drop Shadow for "Pop" */
+                20px 20px 50px rgba(160, 190, 210, 0.6),
+                /* Ambient Light Reflection (Top Left Outer) */
+                -10px -10px 50px rgba(255, 255, 255, 1);
+
+            /* Glassy Border */
+            border: 2px solid rgba(255, 255, 255, 0.6);
+
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            /* Bouncy transition */
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Active state for "squishy" feel */
+        .glossy-3d-frame.interactive:active {
+            transform: scale(0.95);
+            box-shadow:
+                inset 15px 15px 30px rgba(255, 255, 255, 0.7),
+                inset -15px -15px 30px rgba(0, 100, 255, 0.15),
+                5px 5px 15px rgba(160, 190, 210, 0.4);
+        }
+
+        /* Specular Highlight Overlay */
+        .glossy-3d-frame::after {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 20%;
+            height: 10%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%);
+            border-radius: 50%;
+            filter: blur(5px);
+            pointer-events: none;
+            transform: rotate(-45deg);
+        }
+
+        /* Noise Overlay */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Ice Cube Effect (Keywords) */
+        .ice-cube {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow:
+                0 4px 6px rgba(195, 220, 232, 0.3),
+                inset 0 0 10px rgba(255, 255, 255, 0.5);
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
+            color: #4A5568;
+        }
+
+        .ice-cube:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 15px rgba(195, 220, 232, 0.5);
+        }
+
+        /* Neon Effect */
+        .neon-text {
+            text-shadow:
+                0 0 5px rgba(255, 255, 255, 0.8),
+                0 0 10px rgba(255, 255, 255, 0.5),
+                0 0 20px rgba(255, 255, 255, 0.3);
+            animation: neon-pulse 3s infinite alternate;
+        }
+
+        @keyframes neon-pulse {
+            0% {
+                opacity: 0.9;
+                text-shadow: 0 0 5px rgba(255, 255, 255, 0.8);
+            }
+
+            100% {
+                opacity: 1;
+                text-shadow: 0 0 20px rgba(255, 255, 255, 1), 0 0 30px rgba(255, 255, 255, 0.6);
+            }
+        }
+
+        .neon-icon {
+            opacity: 0.6;
+            filter: grayscale(100%) brightness(0.8);
+            transition: all 0.1s;
+            position: relative;
+        }
+
+        .neon-icon.flicker {
+            animation: flicker 4s infinite;
+        }
+
+        @keyframes flicker {
+
+            0%,
+            19.999%,
+            22%,
+            62.999%,
+            64%,
+            64.999%,
+            70%,
+            100% {
+                opacity: 0.5;
+                filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
+            }
+
+            20%,
+            21.999%,
+            63%,
+            63.999%,
+            65%,
+            69.999% {
+                opacity: 0.3;
+            }
+        }
+
+        .neon-icon:hover {
+            opacity: 1;
+            filter: grayscale(0%) brightness(1.2) drop-shadow(0 0 15px rgba(255, 255, 255, 0.9));
+            animation: none;
+            transform: scale(1.1);
+        }
+
+        /* Custom Cursor */
+        .custom-cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            background-color: #000;
+            clip-path: circle(50% at 50% 50%);
+            pointer-events: none;
+            z-index: 10000;
+            mix-blend-mode: normal;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, background-color 0.3s, transform 0.1s;
+            opacity: 0.5;
+        }
+
+        .custom-cursor.hovered {
+            width: 50px;
+            height: 50px;
+            background-color: #E1F5FE;
+            opacity: 0.8;
+            mix-blend-mode: difference;
+        }
+
+        /* Hide default cursor */
+        body {
+            cursor: none;
+        }
+
+        a,
+        button,
+        .cursor-pointer {
+            cursor: none;
+        }
+
+        /* Magnetic Button */
+        .magnetic-btn {
+            transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        /* Editable Content Highlight */
+        [contenteditable="true"]:focus {
+            outline: 2px dashed #90CDF4;
+            background-color: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body class="text-charcoal font-inter transition-colors duration-1000 ease-in-out" id="body-bg">
+    <div class="custom-cursor" id="custom-cursor"></div>
+    <div class="noise-overlay"></div>
+    <main>
+        <!-- SECTION 1: HOME -->
+        <section id="home" class="flex-col relative">
+            <div id="canvas-container"></div>
+            <div
+                class="relative z-10 text-center flex flex-col items-center justify-center w-full h-full pointer-events-none">
+                <h1
+                    class="text-[12vw] font-black tracking-tighter leading-none mix-blend-overlay opacity-90 select-none w-full max-w-[80%] mx-auto text-charcoal">
+                    PORTFOLIO
+                </h1>
+                <div class="mt-8 flex flex-col items-center gap-4">
+                    <h2 class="text-2xl md:text-3xl font-thin tracking-[0.5em] text-charcoal">KIM YUBI</h2>
+                    <p class="font-mono text-lg md:text-xl text-gray-500 h-8">
+                        <span id="typewriter-text"></span><span class="typewriter"></span>
+                    </p>
+                </div>
+            </div>
+
+            <div
+                class="absolute bottom-12 left-1/2 transform -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce z-20">
+                <span class="font-mono text-xs tracking-widest text-gray-400 uppercase">Scroll Down</span>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"
+                    class="text-gray-400">
+                    <path d="M12 5v14M19 12l-7 7-7-7" />
+                </svg>
+            </div>
+        </section>
+
+        <!-- SECTION 2: ABOUT ME -->
+        <section id="about">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 w-full h-full p-6 md:p-12 items-center relative">
+                <!-- Left: Glossy 3D Frame (Decorative) -->
+                <div class="w-full h-[400px] md:h-[500px] glossy-3d-frame flex items-center justify-center">
+                    <!-- Optional: You could put a subtle icon or text here, or leave it as a pure 3D shape -->
+                    <div class="w-2/3 h-2/3 rounded-full bg-white/20 blur-2xl"></div>
+                </div>
+
+                <!-- Right: Content (Narrower and Taller) -->
+                <div
+                    class="flex flex-col justify-center space-y-12 relative z-10 text-left md:text-left max-w-lg mx-auto min-h-[600px]">
+                    <h2 class="text-4xl md:text-6xl font-bold leading-tight">
+                        Cold Logic,<br>
+                        <span class="text-blue-400">Burning Creativity.</span>
+                    </h2>
+                    <p class="text-base md:text-lg leading-relaxed text-gray-700 font-light break-keep">
+                        안녕하세요. 이성적인 설계와 감성적인 비주얼의 균형을 맞추는 디자이너 김유비입니다. 차가운 얼음처럼 냉철하게 사용자의 니즈를 분석하고(UI/UX), 그 안에 숨겨진
+                        네온빛처럼 강렬하고 독창적인 솔루션을 제시합니다(Visual). 단순히 예쁜 디자인을 넘어, 명확한 의도와 논리가 담긴 결과물을 만듭니다.
+                    </p>
+
+                    <!-- Keywords -->
+                    <div class="flex flex-wrap gap-4 justify-start w-full">
+                        <div class="ice-cube px-6 py-3 rounded-2xl flex items-center justify-center cursor-default magnetic-btn"
+                            data-magnetic>
+                            <span class="font-mono text-sm font-bold text-blue-800">#Reliable</span>
+                        </div>
+                        <div class="ice-cube px-6 py-3 rounded-2xl flex items-center justify-center cursor-default magnetic-btn"
+                            data-magnetic>
+                            <span class="font-mono text-sm font-bold text-purple-800">#Sensitive</span>
+                        </div>
+                        <div class="ice-cube px-6 py-3 rounded-2xl flex items-center justify-center cursor-default magnetic-btn"
+                            data-magnetic>
+                            <span class="font-mono text-sm font-bold text-cyan-800">#Structural</span>
+                        </div>
+                        <div class="ice-cube px-6 py-3 rounded-2xl flex items-center justify-center cursor-default magnetic-btn"
+                            data-magnetic>
+                            <span class="font-mono text-sm font-bold text-pink-800">#Vivid</span>
+                        </div>
+                    </div>
+
+                    <!-- Awards (Editable) -->
+                    <div class="mt-8 p-6 bg-white/30 rounded-2xl border border-white/50 backdrop-blur-sm">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Awards & Career</h3>
+                        <div id="awards-box" class="font-mono text-sm text-gray-600 leading-relaxed cursor-text"
+                            title="Double click to edit, Enter to save">
+                            Double click here to add your awards and career details...
+                        </div>
+                        <div id="save-tooltip" class="text-xs text-blue-500 mt-2 opacity-0 transition-opacity">Saved!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: WORK -->
+        <section id="work" class="flex-col justify-center overflow-hidden">
+            <h2 class="text-4xl font-bold mb-12 absolute top-12 text-gray-800">SELECTED WORKS</h2>
+            <div class="w-full overflow-hidden py-12">
+                <div class="scroll-track" id="scroll-track">
+                    <!-- Cards injected by JS -->
+                </div>
+            </div>
+            <p class="font-mono text-gray-400 absolute bottom-12">Click card to open File Stack</p>
+        </section>
+
+        <!-- SECTION 4: CONTACT -->
+        <section id="contact" class="flex-col justify-center relative transition-colors duration-1000">
+            <h2
+                class="text-[12vw] md:text-[8vw] font-bold tracking-tighter mb-8 neon-text text-white mix-blend-difference z-10">
+                Ready to spark?
+            </h2>
+
+            <!-- Neon Icons Container -->
+            <div class="flex gap-6 md:gap-12 items-center mb-12 z-10 flex-wrap justify-center">
+                <a href="mailto:a66521615@gmail.com" class="neon-icon flicker magnetic-btn" data-magnetic>
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                    </svg>
+                </a>
+                <a href="#" class="neon-icon flicker magnetic-btn" data-magnetic>
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                </a>
+                <a href="#" class="neon-icon flicker magnetic-btn" data-magnetic>
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 3h5v5"></path>
+                        <path d="M8 3H3v5"></path>
+                        <path d="M12 17a5 5 0 0 0 5-5v-4a5 5 0 0 0-5-5H8v14h4z"></path>
+                        <line x1="8" y1="12" x2="17" y2="12"></line>
+                    </svg>
+                </a>
+            </div>
+
+            <div class="text-white/50 font-mono text-sm z-10">
+                <a href="mailto:a66521615@gmail.com" class="hover:text-white transition-colors">a66521615@gmail.com</a>
+            </div>
+            <footer class="absolute bottom-8 font-mono text-xs text-gray-500">
+                © 2025 Kim Yubi. All rights reserved.
+            </footer>
+        </section>
+    </main>
+
+    <!-- MODAL 1: FILE STACK -->
+    <div id="modal-stack"
+        class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center">
+        <div class="w-[90%] max-w-[1000px] h-[85%] relative flex flex-col pt-10">
+            <div class="absolute top-0 left-0 w-full flex pl-8 space-x-[-10px] z-0" id="stack-tabs"></div>
+            <div
+                class="paper-texture w-full h-full rounded-b-xl rounded-tr-xl shadow-2xl relative z-10 p-12 flex flex-col gap-8 overflow-y-auto">
+                <button id="close-stack" class="absolute top-6 right-6 text-gray-400 hover:text-black">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="text-center border-b border-gray-200 pb-4">
+                    <h3 class="text-2xl font-bold uppercase tracking-widest" id="stack-category-title">Category</h3>
+                </div>
+                <div class="w-full aspect-video bg-gray-100 rounded-lg relative group cursor-pointer overflow-hidden flex items-center justify-center hover:shadow-lg transition-all"
+                    id="stack-preview-frame">
+                    <img id="stack-preview-img" src="" class="absolute inset-0 w-full h-full object-cover hidden">
+                    <div class="text-gray-400 flex flex-col items-center" id="stack-preview-placeholder">
+                        <span class="text-6xl mb-4">📂</span>
+                        <span class="font-mono text-lg">Click to View Details</span>
+                    </div>
+                </div>
+                <div class="text-center"><span class="text-xs font-bold text-gray-400 uppercase tracking-wider">File
+                        Preview</span></div>
+                <button id="add-file-btn"
+                    class="absolute bottom-8 right-8 w-12 h-12 bg-charcoal text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform"><span
+                        class="text-2xl">+</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: DETAIL VIEW -->
+    <div id="modal-detail"
+        class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md hidden flex items-center justify-center">
+        <div class="bg-white w-[500px] h-[800px] rounded-sm shadow-2xl relative flex flex-col p-8">
+            <button id="close-detail" class="absolute top-4 right-4 text-gray-400 hover:text-black"><svg width="24"
+                    height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg></button>
+            <div class="text-center mb-8">
+                <h3 class="text-xl font-bold uppercase tracking-widest border-b-2 border-black pb-2 inline-block">
+                    Detailed introduction of the work</h3>
+            </div>
+            <div class="flex-1 bg-blue-50 border-2 border-blue-100 rounded-lg relative group cursor-pointer overflow-hidden flex items-center justify-center mb-8"
+                id="detail-upload-frame">
+                <div class="text-blue-300 flex flex-col items-center transition-opacity" id="detail-placeholder"><span
+                        class="text-4xl mb-2">+</span><span class="font-mono text-xs">Double Click to Upload</span>
+                </div>
+                <img id="detail-image" src="" class="absolute inset-0 w-full h-full object-cover hidden">
+                <input type="file" id="detail-file-input" class="hidden" accept="image/*">
+            </div>
+            <div class="flex flex-col gap-4">
+                <div class="text-center"><span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Detailed
+                        introduction of the work</span></div>
+                <div id="detail-desc"
+                    class="w-full min-h-[100px] font-mono text-sm leading-relaxed p-2 border-b border-gray-200 focus:outline-none focus:border-blue-500 transition-colors text-center"
+                    contenteditable="true">Click twice to write details...</div>
+            </div>
+            <div id="detail-save-tooltip"
+                class="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black text-white px-4 py-2 rounded shadow-lg opacity-0 transition-opacity pointer-events-none text-xs">
+                Saved!</div>
+        </div>
+    </div>
+
+    <!-- COLOR PALETTE -->
+    <div id="color-palette"
+        class="fixed z-50 bg-white p-4 rounded-xl shadow-2xl hidden grid grid-cols-5 gap-2 border border-gray-100">
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- 1. WebGL Aura (Ice Blue & White Fluid) ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+        const renderer = new THREE.WebGLRenderer({ alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+        const geometry = new THREE.PlaneGeometry(2, 2);
+        const uniforms = {
+            u_time: { value: 0 },
+            u_mouse: { value: new THREE.Vector2() },
+            u_resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+        };
+
+        const fragmentShader = `
+            uniform float u_time;
+            uniform vec2 u_mouse;
+            uniform vec2 u_resolution;
+            
+            // Simplex noise function
+            vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+            float snoise(vec2 v) {
+                const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+                vec2 i  = floor(v + dot(v, C.yy) );
+                vec2 x0 = v -   i + dot(i, C.xx);
+                vec2 i1;
+                i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+                vec4 x12 = x0.xyxy + C.xxzz;
+                x12.xy -= i1;
+                i = mod289(i);
+                vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 )) + i.x + vec3(0.0, i1.x, 1.0 ));
+                vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+                m = m*m ;
+                m = m*m ;
+                vec3 x = 2.0 * fract(p * C.www) - 1.0;
+                vec3 h = abs(x) - 0.5;
+                vec3 ox = floor(x + 0.5);
+                vec3 a0 = x - ox;
+                m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h );
+                vec3 g;
+                g.x  = a0.x  * x0.x  + h.x  * x0.y;
+                g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+                return 130.0 * dot(m, g);
+            }
+
+            void main() {
+                vec2 st = gl_FragCoord.xy / u_resolution.xy;
+                vec2 mouse = u_mouse / u_resolution.xy;
+                st.x *= u_resolution.x / u_resolution.y;
+                
+                float t = u_time * 0.2; // Slower, more fluid
+                
+                // Fluid Distortion
+                vec2 q = vec2(0.);
+                q.x = snoise(st + vec2(0.0, t));
+                q.y = snoise(st + vec2(1.0, t));
+                
+                vec2 r = vec2(0.);
+                r.x = snoise(st + 1.0*q + vec2(1.7, 9.2) + 0.15*t);
+                r.y = snoise(st + 1.0*q + vec2(8.3, 2.8) + 0.126*t);
+                
+                float f = snoise(st + r);
+                
+                // Ice Blue & White Palette
+                vec3 c1 = vec3(1.0, 1.0, 1.0);       // White
+                vec3 c2 = vec3(0.88, 0.96, 1.0);     // Very Light Ice Blue
+                vec3 c3 = vec3(0.70, 0.90, 1.0);     // Ice Blue
+                vec3 c4 = vec3(0.95, 0.98, 1.0);     // Almost White
+                
+                vec3 color = mix(c1, c2, f);
+                color = mix(color, c3, length(q));
+                color = mix(color, c4, length(r));
+                
+                // Mouse Interaction (Subtle Ripple)
+                float dist = distance(st, mouse * vec2(u_resolution.x/u_resolution.y, 1.0));
+                float mouseGlow = 1.0 - smoothstep(0.0, 0.3, dist);
+                color += vec3(0.1, 0.15, 0.2) * mouseGlow * 0.5;
+                
+                // Grain
+                float grain = fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453);
+                color += grain * 0.03;
+                
+                gl_FragColor = vec4(color, 1.0);
+            }
+        `;
+
+        const material = new THREE.ShaderMaterial({ uniforms: uniforms, fragmentShader: fragmentShader, transparent: true });
+        scene.add(new THREE.Mesh(geometry, material));
+
+        function animate() {
+            requestAnimationFrame(animate);
+            uniforms.u_time.value += 0.05;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('mousemove', (e) => {
+            uniforms.u_mouse.value.x = e.clientX;
+            uniforms.u_mouse.value.y = window.innerHeight - e.clientY;
+        });
+
+        window.addEventListener('resize', () => {
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            uniforms.u_resolution.value.x = window.innerWidth;
+            uniforms.u_resolution.value.y = window.innerHeight;
+        });
+
+        // --- 2. Typewriter ---
+        const text = "Melting the Ordinary.";
+        const typewriterElement = document.getElementById('typewriter-text');
+        let index = 0;
+        function type() { if (index < text.length) { typewriterElement.innerHTML += text.charAt(index); index++; setTimeout(type, 100); } }
+        setTimeout(type, 1000);
+
+        // --- 3. Awards Editable Logic ---
+        const awardsBox = document.getElementById('awards-box');
+        const saveTooltip = document.getElementById('save-tooltip');
+
+        // Load saved awards
+        const savedAwards = localStorage.getItem('awardsContent');
+        if (savedAwards) {
+            awardsBox.innerHTML = savedAwards;
+        }
+
+        awardsBox.addEventListener('dblclick', () => {
+            awardsBox.contentEditable = true;
+            awardsBox.focus();
+        });
+
+        awardsBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                awardsBox.contentEditable = false;
+                localStorage.setItem('awardsContent', awardsBox.innerHTML);
+                saveTooltip.style.opacity = '1';
+                setTimeout(() => saveTooltip.style.opacity = '0', 2000);
+            }
+        });
+
+        // --- 4. Data Structure ---
+        const portfolioData = {
+            '3D': [{ id: 1, title: '001', img: '', desc: '', color: '#E5E7EB' }, { id: 2, title: '002', img: '', desc: '', color: '#E5E7EB' }],
+            'Web': [{ id: 1, title: '001', img: '', desc: '', color: '#E5E7EB' }, { id: 2, title: '002', img: '', desc: '', color: '#E5E7EB' }],
+            'Illustration': [{ id: 1, title: '001', img: '', desc: '', color: '#E5E7EB' }, { id: 2, title: '002', img: '', desc: '', color: '#E5E7EB' }],
+            'PPT': [{ id: 1, title: '001', img: '', desc: '', color: '#E5E7EB' }, { id: 2, title: '002', img: '', desc: '', color: '#E5E7EB' }]
+        };
+
+        let currentCategory = null;
+        let currentFileId = null;
+        let editingTabId = null;
+
+        // --- 5. Infinite Scroll Cards with Glossy 3D Style ---
+        const scrollTrack = document.getElementById('scroll-track');
+        const cardData = [
+            { title: '3D', img: './assets/img/bg_3d_v2.png' },
+            { title: 'Web', img: './assets/img/bg_web_v2.png' },
+            { title: 'Illustration', img: './assets/img/bg_illust_v2.png' },
+            { title: 'PPT', img: './assets/img/bg_ppt_v2.png' }
+        ];
+
+        const totalSets = 3;
+        const allCards = [];
+
+        function createCard(data) {
+            const card = document.createElement('div');
+            // Applied .glossy-3d-frame and .interactive classes
+            card.className = 'card-item w-[300px] h-[400px] glossy-3d-frame interactive shrink-0 cursor-pointer flex flex-col overflow-hidden group relative';
+            card.innerHTML = `
+                <div class="h-full w-full absolute top-0 left-0 overflow-hidden rounded-[40px]">
+                    <img src="${data.img}" class="card-img w-[140%] h-full max-w-none object-cover absolute top-0 left-1/2 -translate-x-1/2 transition-transform duration-100 ease-out opacity-80 group-hover:opacity-100 transition-opacity" alt="${data.title}">
+                </div>
+                <!-- Centered Title with Stronger Shadow for Glossy BG -->
+                <div class="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+                    <h3 class="text-4xl font-black text-white tracking-widest uppercase drop-shadow-2xl text-center" style="text-shadow: 4px 4px 8px rgba(0,0,0,0.2), -1px -1px 0 rgba(255,255,255,0.8);">${data.title}</h3>
+                </div>
+            `;
+            card.onclick = () => openStack(data.title);
+            return card;
+        }
+
+        for (let i = 0; i < totalSets; i++) {
+            cardData.forEach(data => {
+                const card = createCard(data);
+                scrollTrack.appendChild(card);
+                allCards.push(card);
+            });
+        }
+
+        // Animation Logic
+        let scrollPosition = 0;
+        const speed = 1.5;
+        const cardWidth = 300;
+        const gap = 32;
+        const itemWidth = cardWidth + gap;
+        const singleSetWidth = itemWidth * cardData.length;
+
+        function animateScroll() {
+            scrollPosition -= speed;
+            if (Math.abs(scrollPosition) >= singleSetWidth) {
+                scrollPosition += singleSetWidth;
+            }
+            scrollTrack.style.transform = `translateX(${scrollPosition}px)`;
+
+            // Parallax
+            allCards.forEach(card => {
+                const rect = card.getBoundingClientRect();
+                const centerPosition = (rect.left + rect.right) / 2;
+                const screenCenter = window.innerWidth / 2;
+                const distanceFromCenter = centerPosition - screenCenter;
+                const parallaxOffset = distanceFromCenter * 0.1;
+                const img = card.querySelector('.card-img');
+                if (img) {
+                    img.style.transform = `translateX(calc(-50% + ${parallaxOffset}px))`;
+                }
+            });
+            requestAnimationFrame(animateScroll);
+        }
+        requestAnimationFrame(animateScroll);
+
+        // --- 6. Modal Logic (Same as before) ---
+        const modalStack = document.getElementById('modal-stack');
+        const stackTabs = document.getElementById('stack-tabs');
+        const stackCategoryTitle = document.getElementById('stack-category-title');
+        const stackPreviewImg = document.getElementById('stack-preview-img');
+        const stackPreviewPlaceholder = document.getElementById('stack-preview-placeholder');
+        const stackPreviewFrame = document.getElementById('stack-preview-frame');
+        const modalDetail = document.getElementById('modal-detail');
+        const detailUploadFrame = document.getElementById('detail-upload-frame');
+        const detailFileInput = document.getElementById('detail-file-input');
+        const detailImage = document.getElementById('detail-image');
+        const detailPlaceholder = document.getElementById('detail-placeholder');
+        const detailDesc = document.getElementById('detail-desc');
+        const detailSaveTooltip = document.getElementById('detail-save-tooltip');
+        const colorPalette = document.getElementById('color-palette');
+        const colors = ['#E5E7EB', '#1A1A1A', '#FFFFFF', '#FECACA', '#FED7AA', '#FEF08A', '#A7F3D0', '#BAE6FD', '#E9D5FF', '#1E1B4B'];
+
+        colors.forEach(color => {
+            const chip = document.createElement('div');
+            chip.className = 'w-8 h-8 rounded-full cursor-pointer border border-gray-200 hover:scale-110 transition-transform';
+            chip.style.backgroundColor = color;
+            chip.onclick = () => applyColor(color);
+            colorPalette.appendChild(chip);
+        });
+
+        function openStack(category) {
+            currentCategory = category;
+            stackCategoryTitle.textContent = category;
+            if (portfolioData[category].length > 0) switchFile(portfolioData[category][0].id);
+            renderTabs();
+            modalStack.classList.remove('hidden');
+        }
+
+        function renderTabs() {
+            stackTabs.innerHTML = '';
+            const files = portfolioData[currentCategory];
+            files.forEach((file, idx) => {
+                const tab = document.createElement('div');
+                tab.className = `folder-tab h-12 w-32 flex items-center justify-center cursor-pointer text-xs font-bold border border-b-0 border-gray-300 rounded-t-lg relative select-none ${file.id === currentFileId ? 'active' : ''}`;
+                tab.style.left = `-${idx * 20}px`;
+                tab.style.zIndex = file.id === currentFileId ? 100 : idx;
+                tab.textContent = file.title;
+                tab.style.backgroundColor = file.color;
+                const isDark = ['#1A1A1A', '#1E1B4B'].includes(file.color);
+                tab.style.color = isDark ? 'white' : '#6B7280';
+                tab.onclick = () => switchFile(file.id);
+                tab.ondblclick = (e) => { e.preventDefault(); e.stopPropagation(); openPalette(e, file.id); };
+                stackTabs.appendChild(tab);
+            });
+        }
+
+        function switchFile(id) {
+            currentFileId = id;
+            renderTabs();
+            const file = portfolioData[currentCategory].find(f => f.id === id);
+            if (file.img) {
+                stackPreviewImg.src = file.img;
+                stackPreviewImg.classList.remove('hidden');
+                stackPreviewPlaceholder.classList.add('hidden');
+            } else {
+                stackPreviewImg.classList.add('hidden');
+                stackPreviewPlaceholder.classList.remove('hidden');
+            }
+        }
+
+        function openPalette(e, fileId) {
+            editingTabId = fileId;
+            colorPalette.style.left = `${e.clientX}px`;
+            colorPalette.style.top = `${e.clientY}px`;
+            colorPalette.classList.remove('hidden');
+        }
+
+        function applyColor(color) {
+            const file = portfolioData[currentCategory].find(f => f.id === editingTabId);
+            if (file) { file.color = color; renderTabs(); }
+            colorPalette.classList.add('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!colorPalette.contains(e.target) && !e.target.classList.contains('folder-tab')) colorPalette.classList.add('hidden');
+        });
+
+        stackPreviewFrame.onclick = () => {
+            const file = portfolioData[currentCategory].find(f => f.id === currentFileId);
+            if (file.img) {
+                detailImage.src = file.img;
+                detailImage.classList.remove('hidden');
+                detailPlaceholder.classList.add('opacity-0');
+            } else {
+                detailImage.classList.add('hidden');
+                detailPlaceholder.classList.remove('opacity-0');
+            }
+            detailDesc.innerHTML = file.desc || 'Click twice to write details...';
+            modalDetail.classList.remove('hidden');
+        };
+
+        detailUploadFrame.ondblclick = () => detailFileInput.click();
+        detailFileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    detailImage.src = ev.target.result;
+                    detailImage.classList.remove('hidden');
+                    detailPlaceholder.classList.add('opacity-0');
+                    const currentFile = portfolioData[currentCategory].find(f => f.id === currentFileId);
+                    currentFile.img = ev.target.result;
+                    stackPreviewImg.src = ev.target.result;
+                    stackPreviewImg.classList.remove('hidden');
+                    stackPreviewPlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        detailDesc.onkeydown = (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                detailDesc.blur();
+                detailSaveTooltip.style.opacity = '1';
+                setTimeout(() => detailSaveTooltip.style.opacity = '0', 2000);
+                const currentFile = portfolioData[currentCategory].find(f => f.id === currentFileId);
+                currentFile.desc = detailDesc.innerHTML;
+            }
+        };
+
+        document.getElementById('add-file-btn').onclick = () => {
+            const files = portfolioData[currentCategory];
+            const newId = files.length > 0 ? Math.max(...files.map(f => f.id)) + 1 : 1;
+            files.push({ id: newId, title: '00' + newId, img: '', desc: '', color: '#E5E7EB' });
+            switchFile(newId);
+        };
+
+        document.getElementById('close-stack').onclick = () => modalStack.classList.add('hidden');
+        document.getElementById('close-detail').onclick = () => modalDetail.classList.add('hidden');
+
+        // --- 7. New Visual Enhancements ---
+
+        // A. Scroll Background Transition
+        const bodyBg = document.getElementById('body-bg');
+        const contactSection = document.getElementById('contact');
+        const observerOptions = { root: null, threshold: 0.3 };
+        const bgObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    bodyBg.style.backgroundColor = '#121212';
+                    contactSection.classList.add('bg-dark');
+                } else {
+                    bodyBg.style.backgroundColor = '#F5F7FA';
+                    contactSection.classList.remove('bg-dark');
+                }
+            });
+        }, observerOptions);
+        bgObserver.observe(contactSection);
+
+        // Canvas Fade Out on Scroll
+        const canvasContainer = document.getElementById('canvas-container');
+        window.addEventListener('scroll', () => {
+            const scrollY = window.scrollY;
+            const windowHeight = window.innerHeight;
+            // Fade out as we scroll past 50% of the first section
+            const opacity = Math.max(0, 1 - (scrollY / (windowHeight * 0.8)));
+            canvasContainer.style.opacity = opacity;
+        });
+
+        // B. Magnetic Buttons
+        const magnets = document.querySelectorAll('[data-magnetic]');
+        magnets.forEach(magnet => {
+            magnet.addEventListener('mousemove', (e) => {
+                const rect = magnet.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                magnet.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px) scale(1.1)`;
+            });
+            magnet.addEventListener('mouseleave', () => {
+                magnet.style.transform = 'translate(0, 0) scale(1)';
+            });
+        });
+
+        // --- 8. Inertia Scroll (Lenis) ---
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            direction: 'vertical',
+            gestureDirection: 'vertical',
+            smooth: true,
+            mouseMultiplier: 1,
+            smoothTouch: false,
+            touchMultiplier: 2,
+        });
+
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        // --- 11. Custom Cursor Logic ---
+        const cursor = document.getElementById('custom-cursor');
+        window.addEventListener('mousemove', (e) => {
+            cursor.style.left = `${e.clientX}px`;
+            cursor.style.top = `${e.clientY}px`;
+        });
+        const hoverables = document.querySelectorAll('a, button, .cursor-pointer, .magnetic-btn, .glossy-3d-frame');
+        hoverables.forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hovered'));
+        });
+
+    </script>
+</body>
+
+</html>
